@@ -1,0 +1,12 @@
+{
+  "name": "empresa-orquestador",
+  "description": "Orquestador para Claude Code: Claude planifica y verifica, OpenCode (con NVIDIA) ejecuta con una empresa de 322 agentes repartidos por departamentos.",
+  "owner": { "name": "andreumullor-lgtm" },
+  "plugins": [
+    {
+      "name": "empresa-orquestador",
+      "source": "./plugins/empresa-orquestador",
+      "description": "Skill y lanzador para delegar tareas en OpenCode (modelo NVIDIA) con respaldo previo, script de aceptacion ejecutable y 322 agentes de OpenCode incluidos como carga util."
+    }
+  ]
+}

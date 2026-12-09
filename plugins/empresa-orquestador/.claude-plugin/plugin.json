@@ -1,0 +1,24 @@
+{
+  "name": "empresa-orquestador",
+  "displayName": "Empresa orquestador (Claude + OpenCode)",
+  "version": "0.2.0",
+  "description": "Claude redacta el prompt y el script de aceptacion, OpenCode con NVIDIA ejecuta repartiendo el trabajo por departamentos (agente direccion), y Claude verifica fuera de OpenCode. Requiere OpenCode instalado y la API de NVIDIA funcionando; sin ello el plugin no funciona.",
+  "author": {
+    "name": "andreumullor-lgtm"
+  },
+  "license": "MIT",
+  "keywords": [
+    "opencode",
+    "nvidia",
+    "orquestacion",
+    "agentes",
+    "aceptacion",
+    "espanol"
+  ],
+  "network": {
+    "hosts": [
+      "integrate.api.nvidia.com"
+    ]
+  },
+  "repository": "https://github.com/andreumullor-lgtm/empresa-orquestador"
+}

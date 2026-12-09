@@ -1,0 +1,13 @@
+registros/
+*.log
+.env
+.env.*
+cache-bin/
+_respaldo-borrados/
+*.key
+*.pem
+secrets.*
+*secret*
+*token*
+*credentials*
+auth.json

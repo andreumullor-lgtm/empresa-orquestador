@@ -1,0 +1,17 @@
+{
+  "description": "Control de requisitos al iniciar sesion: exige OpenCode instalado, NVIDIA operativa y agentes instalados en OpenCode.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${CLAUDE_PLUGIN_ROOT}/scripts/gate-opencode.ps1\" -Modo sesion",
+            "timeout": 150
+          }
+        ]
+      }
+    ]
+  }
+}

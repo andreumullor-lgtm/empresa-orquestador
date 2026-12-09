@@ -1,0 +1,280 @@
+# oc-tarea.ps1 - Lanza una tarea en OpenCode sin interfaz y guarda el registro (PowerShell 5.1; fichero solo ASCII).
+# Uso:
+#   .\oc-tarea.ps1 -Proyecto <carpeta> -Prompt <prompt.md> [-Titulo x] [-Agente direccion] [-Modelo nvidia/...] [-Ligera]
+#                  [-Respaldar ruta1,ruta2] [-Aceptacion <script.ps1>] [-TiempoMax 1800]
+#                  [-TiempoSinSalida 180] [-Reintentos 3] [-Registros <carpeta>]
+# Requisitos: OpenCode instalado, API de NVIDIA operativa y agentes instalados en OpenCode. Antes de nada se ejecuta
+#   gate-opencode.ps1 -Modo sesion; si bloquea, este script se niega a lanzar (exit 1).
+# -Modelo: por defecto nvidia/nvidia/nemotron-3-ultra-550b-a55b. Solo se admiten modelos que empiecen por "nvidia/".
+# -Ligera: usa nvidia/nvidia/nemotron-3.5-lightning-30b-a3b. Solo si el usuario lo pide expresamente; por defecto se usa el ultra.
+# -TiempoMax: segundos maximos TOTALES, reintentos y esperas incluidos (por defecto 1800). Si se supera, se mata SOLO el proceso hijo lanzado por este script y
+#   todo su arbol (taskkill /T /F), se escribe "[oc-tarea] TIEMPO AGOTADO" en el registro y se sale con exit 124.
+# -TiempoSinSalida: segundos (por defecto 180) sin NINGUNA salida nueva del hijo (stdout/stderr). Si se supera se mata SOLO ese
+#   hijo y su arbol y el intento cuenta como "sin respuesta del proveedor" (cola del enrutador de NVIDIA).
+# -Reintentos: intentos en total (por defecto 3), con espera de 20 s tras el 1.o y 60 s tras los siguientes. Se reintenta con el
+#   MISMO modelo, solo si el intento acabo por silencio o con 'queue max_wait_ms' / 'retrying (attempt' Y no produjo salida real
+#   del agente (si hubo acciones ya ejecutadas, no se repite). Nunca se reintenta tras 401, errores de modelo, fallo de
+#   aceptacion ni exit != 0 con salida real. Agotados: exit 125 (NO COMPLETO). Nunca se cambia de modelo.
+# -Respaldar: rutas (ficheros o carpetas, absolutas o relativas a -Proyecto) que la tarea va a tocar. Antes de lanzar se
+#   copian a <Proyecto>\_respaldo-borrados\<yyyy-MM-dd>\<ruta relativa>. Si una copia falla, se aborta.
+# -Aceptacion: script .ps1 que se ejecuta FUERA de OpenCode tras la tarea con -Proyecto <Proyecto>. Solo ACEPTACION=OK
+#   cuenta como COMPLETO. Si la aceptacion falla, exit 1 aunque opencode devuelva 0.
+# -Registros: carpeta del registro (.log). Por defecto <carpeta del script>\registros; si no es escribible,
+#   $env:LOCALAPPDATA\empresa-orquestador\registros.
+param(
+  [Parameter(Mandatory)] [string]$Proyecto,
+  [Parameter(Mandatory)] [string]$Prompt,
+  [string]$Agente = "direccion",
+  [string]$Modelo = "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+  [switch]$Ligera,
+  [string]$Titulo = "tarea-claude",
+  [string[]]$Respaldar = @(),
+  [string]$Aceptacion = "",
+  [int]$TiempoMax = 1800,
+  [int]$TiempoSinSalida = 180,
+  [int]$Reintentos = 3,
+  [string]$Registros = ""
+)
+$ErrorActionPreference = "Stop"
+
+# --- 1. Modelo: solo NVIDIA ---
+if ($Ligera) { $Modelo = "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b" }
+if (-not $Modelo -or -not $Modelo.StartsWith("nvidia/")) {
+  Write-Host "[oc-tarea] ABORTADO: este plugin exige un modelo NVIDIA (el valor de -Modelo debe empezar por 'nvidia/'). Recibido: '$Modelo'"
+  exit 2
+}
+
+# --- 2. Control de requisitos (OpenCode + NVIDIA + agentes instalados) ---
+$gate = Join-Path $PSScriptRoot "gate-opencode.ps1"
+if (-not (Test-Path -LiteralPath $gate)) { Write-Host "[oc-tarea] ABORTADO: falta gate-opencode.ps1 junto a este script"; exit 1 }
+$salidaGate = (& powershell -NoProfile -ExecutionPolicy Bypass -File $gate -Modo sesion 2>&1 | ForEach-Object { "$_" }) -join "`n"
+if ($salidaGate -match "BLOQUEO") {
+  $motivo = $salidaGate
+  try { $motivo = [string]((($salidaGate | ConvertFrom-Json).hookSpecificOutput).additionalContext) } catch { }
+  Write-Host "[oc-tarea] ABORTADO por el control de requisitos: $motivo"
+  exit 1
+}
+
+# --- 3. Localizar OpenCode, proyecto y prompt ---
+$oc = $null
+if ($env:LOCALAPPDATA) {
+  $p1 = Join-Path $env:LOCALAPPDATA "Programs\ai.opencode.desktop\resources\opencode-cli.exe"
+  if (Test-Path -LiteralPath $p1) { $oc = $p1 }
+}
+if (-not $oc -and $env:APPDATA) {
+  $d1 = Join-Path $env:APPDATA "ai.opencode.desktop\cli"
+  if (Test-Path -LiteralPath $d1) {
+    $f1 = Get-ChildItem -LiteralPath $d1 -Recurse -Filter opencode-cli.exe -ErrorAction SilentlyContinue |
+          Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    if ($f1) { $oc = $f1.FullName }
+  }
+}
+if (-not $oc) {
+  foreach ($n in @("opencode", "opencode-cli")) {
+    $g = Get-Command $n -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($g -and $g.Source) { $oc = $g.Source; break }
+  }
+}
+if (-not $oc) { throw "No encuentro opencode-cli.exe" }
+if (-not (Test-Path -LiteralPath $Proyecto)) { throw "No existe el proyecto $Proyecto" }
+$Proyecto = (Resolve-Path -LiteralPath $Proyecto).Path.TrimEnd('\')
+if (-not (Test-Path -LiteralPath $Prompt)) { throw "No existe el prompt $Prompt" }
+$promptAbs = (Resolve-Path -LiteralPath $Prompt).Path
+$texto = Get-Content -Raw -Encoding UTF8 -LiteralPath $promptAbs
+if ($Aceptacion -and -not (Test-Path -LiteralPath $Aceptacion)) { throw "No existe el script de aceptacion $Aceptacion" }
+
+# --- 4. Respaldo previo (antes de lanzar opencode) ---
+# Con "powershell -File" una lista a,b llega como un solo texto: se separa por comas.
+$Respaldar = @($Respaldar | ForEach-Object { $_ -split ',' } | Where-Object { $_.Trim() } | ForEach-Object { $_.Trim() })
+if ($Respaldar.Count -eq 0) {
+  Write-Host "[oc-tarea] AVISO: sin -Respaldar; la tarea no tiene respaldo previo declarado"
+} else {
+  $destBase = Join-Path $Proyecto ("_respaldo-borrados\" + (Get-Date -Format "yyyy-MM-dd"))
+  foreach ($r in $Respaldar) {
+    try {
+      $abs = if ([System.IO.Path]::IsPathRooted($r)) { $r } else { Join-Path $Proyecto $r }
+      if (-not (Test-Path -LiteralPath $abs)) { Write-Host "[oc-tarea] AVISO: no existe '$r', se salta (puede ser nuevo)"; continue }
+      $abs = (Resolve-Path -LiteralPath $abs).Path.TrimEnd('\')
+      if ($abs.StartsWith($Proyecto + "\", [System.StringComparison]::OrdinalIgnoreCase)) {
+        $rel = $abs.Substring($Proyecto.Length + 1)
+      } else {
+        $rel = "_externo\" + ($abs -replace '^[A-Za-z]:', '' -replace '^\\+', '')
+      }
+      $dest = Join-Path $destBase $rel
+      New-Item -ItemType Directory -Force (Split-Path $dest) | Out-Null
+      Copy-Item -LiteralPath $abs -Destination $dest -Recurse -Force -ErrorAction Stop
+      Write-Host "[oc-tarea] respaldo: $rel"
+    } catch {
+      throw "[oc-tarea] FALLO de respaldo en '$r': $($_.Exception.Message). Abortado antes de lanzar opencode."
+    }
+  }
+}
+
+# --- 5. Carpeta de registros (la cache del plugin puede ser de solo lectura) ---
+function Probar-Escritura([string]$dir) {
+  try {
+    New-Item -ItemType Directory -Force $dir | Out-Null
+    $t = Join-Path $dir (".prueba-" + [guid]::NewGuid().ToString("N"))
+    [IO.File]::WriteAllText($t, "x")
+    Remove-Item -LiteralPath $t -Force
+    return $true
+  } catch { return $false }
+}
+$logs = $Registros
+if (-not $logs) { $logs = Join-Path $PSScriptRoot "registros" }
+if (-not (Probar-Escritura $logs)) {
+  $base = $env:LOCALAPPDATA
+  if (-not $base) { $base = [IO.Path]::GetTempPath() }
+  $logs = Join-Path $base "empresa-orquestador\registros"
+  if (-not (Probar-Escritura $logs)) { throw "No hay carpeta de registros escribible" }
+}
+$sello = Get-Date -Format "yyyy-MM-dd_HHmmss"
+$log = Join-Path $logs "$sello-$Titulo.log"
+$w = New-Object System.IO.StreamWriter($log, $false, (New-Object System.Text.UTF8Encoding($false)))
+$w.AutoFlush = $true
+
+# --- 6. Lanzar opencode como proceso hijo: vigilancia de silencio, limite total y reintentos ---
+function Citar-Arg([string]$a) {
+  if ($a -ne '' -and $a -notmatch '[\s"]') { return $a }
+  $sb = New-Object System.Text.StringBuilder
+  [void]$sb.Append('"')
+  $bs = 0
+  foreach ($ch in $a.ToCharArray()) {
+    if ($ch -eq [char]92) { $bs++ }
+    elseif ($ch -eq [char]34) { [void]$sb.Append([string]::new([char]92, $bs * 2 + 1)); [void]$sb.Append('"'); $bs = 0 }
+    else { if ($bs -gt 0) { [void]$sb.Append([string]::new([char]92, $bs)); $bs = 0 }; [void]$sb.Append($ch) }
+  }
+  if ($bs -gt 0) { [void]$sb.Append([string]::new([char]92, $bs * 2)) }
+  [void]$sb.Append('"')
+  return $sb.ToString()
+}
+$mensaje = $texto
+if ($mensaje.Length -gt 24000) {
+  # La linea de comandos de Windows tiene limite: se le pide a OpenCode que lea el prompt del archivo.
+  $mensaje = "Lee el archivo " + $promptAbs + " y ejecuta exactamente las instrucciones que contiene."
+}
+$ocArgs = @("run", "--auto", "--archived", "--title", $Titulo, "--agent", $Agente, "--model", $Modelo, $mensaje)
+$lineaArgs = ($ocArgs | ForEach-Object { Citar-Arg $_ }) -join " "
+$patronCola = 'queue max_wait_ms|retrying \(attempt'
+$patronCabecera = '^>\s+' + [regex]::Escape($Agente) + '\s+\S+\s+\S+'
+$maxIntentos = [Math]::Max(1, $Reintentos)
+$relojTotal = [System.Diagnostics.Stopwatch]::StartNew()
+
+function Escribir-Registro([string]$m) { Write-Host $m; $w.WriteLine($m) }
+
+function Invocar-Intento {
+  # Devuelve @{ Estado = fin|silencio|tiempomax; Codigo; ConSalida (salida real del agente); Cola; Mod401 }
+  $psi = New-Object System.Diagnostics.ProcessStartInfo
+  if ($oc -match '\.(cmd|bat)$') { $psi.FileName = $env:ComSpec; $psi.Arguments = '/c ""' + $oc + '" ' + $lineaArgs + '"' }
+  else { $psi.FileName = $oc; $psi.Arguments = $lineaArgs }
+  $psi.WorkingDirectory = $Proyecto
+  $psi.UseShellExecute = $false
+  $psi.RedirectStandardInput = $true
+  $psi.RedirectStandardOutput = $true
+  $psi.RedirectStandardError = $true
+  $psi.StandardOutputEncoding = [System.Text.Encoding]::UTF8
+  $psi.StandardErrorEncoding = [System.Text.Encoding]::UTF8
+  $psi.CreateNoWindow = $true
+  $res = @{ Estado = 'fin'; Codigo = 0; ConSalida = $false; Cola = $false; Mod401 = $false }
+  $hijo = [System.Diagnostics.Process]::Start($psi)
+  try { $hijo.StandardInput.Close() } catch { }
+  $tOut = $hijo.StandardOutput.ReadLineAsync()
+  $tErr = $hijo.StandardError.ReadLineAsync()
+  $finOut = $false; $finErr = $false
+  $ultima = [System.Diagnostics.Stopwatch]::StartNew()
+  while (-not ($finOut -and $finErr)) {
+    $hubo = $null
+    if (-not $finOut -and $tOut.IsCompleted) {
+      $l = $tOut.Result
+      if ($null -eq $l) { $finOut = $true } else { $hubo = $l; $tOut = $hijo.StandardOutput.ReadLineAsync() }
+    } elseif (-not $finErr -and $tErr.IsCompleted) {
+      $l = $tErr.Result
+      if ($null -eq $l) { $finErr = $true } else { $hubo = $l; $tErr = $hijo.StandardError.ReadLineAsync() }
+    }
+    if ($null -ne $hubo) {
+      $w.WriteLine($hubo); Write-Host $hubo
+      $ultima.Restart()
+      $limpia = ([regex]::Replace($hubo, '\x1b\[[0-9;?]*[A-Za-z]', '')).Trim()
+      if ($limpia -match $patronCola) { $res.Cola = $true }
+      elseif ($limpia -match '\b401\b|Unauthorized') { $res.Mod401 = $true; $res.ConSalida = $true }
+      elseif ($limpia -ne '' -and $limpia -notmatch $patronCabecera) { $res.ConSalida = $true }
+      continue
+    }
+    if ($finOut -and $finErr) { break }
+    if ($relojTotal.Elapsed.TotalSeconds -ge $TiempoMax) { $res.Estado = 'tiempomax'; break }
+    if ($ultima.Elapsed.TotalSeconds -ge $TiempoSinSalida) { $res.Estado = 'silencio'; break }
+    Start-Sleep -Milliseconds 100
+  }
+  if ($res.Estado -ne 'fin') {
+    # Solo el hijo lanzado por este script y su arbol; nunca otros procesos opencode.
+    & taskkill /PID $hijo.Id /T /F 2>&1 | Out-Null
+    try { [void]$hijo.WaitForExit(10000) } catch { }
+    return $res
+  }
+  $hijo.WaitForExit()
+  $res.Codigo = $hijo.ExitCode
+  return $res
+}
+
+$codigo = 0
+$intento = 0
+while ($true) {
+  $intento++
+  $r = Invocar-Intento
+  if ($r.Estado -eq 'tiempomax') {
+    Escribir-Registro "[oc-tarea] TIEMPO AGOTADO (limite $TiempoMax s); proceso hijo y su arbol terminados; no se marca COMPLETO"
+    $w.Close(); "[oc-tarea] registro=$log"; exit 124
+  }
+  if ($r.Estado -eq 'silencio') {
+    Escribir-Registro "[oc-tarea] intento ${intento}/${maxIntentos}: $TiempoSinSalida s sin salida; hijo y su arbol terminados"
+    if ($r.ConSalida) {
+      Escribir-Registro "[oc-tarea] el agente ya habia producido salida: NO se reintenta (podria repetir acciones). No se marca COMPLETO"
+      $w.Close(); "[oc-tarea] registro=$log"; exit 125
+    }
+  } else {
+    $codigo = $r.Codigo
+    if ($r.Mod401 -or $codigo -eq 0 -or $r.ConSalida -or -not $r.Cola) { break }
+    Escribir-Registro "[oc-tarea] intento ${intento}/${maxIntentos}: cola del proveedor (exit $codigo, sin salida del agente)"
+  }
+  # Intento sin respuesta del proveedor: reintento con el MISMO modelo.
+  if ($intento -ge $maxIntentos) {
+    Escribir-Registro "[oc-tarea] NVIDIA no responde con el modelo $Modelo tras $intento intentos (cola del proveedor). No se cambia de modelo; reintenta mas tarde. NO COMPLETO"
+    $w.Close(); "[oc-tarea] registro=$log"; exit 125
+  }
+  $espera = $(if ($intento -eq 1) { 20 } else { 60 })
+  if (($relojTotal.Elapsed.TotalSeconds + $espera) -ge $TiempoMax) {
+    Escribir-Registro "[oc-tarea] TIEMPO AGOTADO (limite $TiempoMax s) esperando el reintento; no se marca COMPLETO"
+    $w.Close(); "[oc-tarea] registro=$log"; exit 124
+  }
+  Escribir-Registro "[oc-tarea] intento ${intento}/${maxIntentos}: sin respuesta de NVIDIA, reintento en $espera s"
+  Start-Sleep -Seconds $espera
+}
+"`n[oc-tarea] salida=$codigo intentos=$intento registro=$log"
+$w.WriteLine("[oc-tarea] salida=$codigo intentos=$intento")
+
+if ($codigo -ne 0) {
+  $m = "[oc-tarea] opencode fallo (exit $codigo); no se marca COMPLETO"
+  $m; $w.WriteLine($m); $w.Close()
+  exit $codigo
+}
+
+# --- 7. Aceptacion fuera de OpenCode ---
+if (-not $Aceptacion) {
+  $m = "[oc-tarea] ACEPTACION=NO_DEFINIDA (no cuenta como COMPLETO)"
+  $m; $w.WriteLine($m); $w.Close()
+  exit 0
+}
+$salida = & powershell -NoProfile -ExecutionPolicy Bypass -File $Aceptacion -Proyecto $Proyecto 2>&1 | ForEach-Object { "$_" }
+$ac = $LASTEXITCODE
+$w.WriteLine("`n[oc-tarea] --- salida literal de aceptacion ---`n" + ($salida -join "`n") + "`n[oc-tarea] aceptacion exit=$ac")
+$salida
+"[oc-tarea] aceptacion exit=$ac"
+if ($ac -eq 0) {
+  $m = "[oc-tarea] ACEPTACION=OK"
+  $m; $w.WriteLine($m); $w.Close()
+  exit 0
+} else {
+  $m = "[oc-tarea] ACEPTACION=FALLIDA (exit $ac)"
+  $m; $w.WriteLine($m); $w.Close()
+  exit 1
+}

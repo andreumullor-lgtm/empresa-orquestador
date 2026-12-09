@@ -1,0 +1,407 @@
+# Mapa de la estructura de agentes en OpenCode
+
+Fecha: 2026-11-28.
+
+## Árbol: Dirección > jefes > ramas > agentes
+
+- `direccion` (primary; punto de entrada; actúa directamente y puede llamar a cualquier agente, jefe o comité)
+  - `jefe-d01-direccion` (subagent; D01 Dirección y estrategia; activo)
+    - Rama `Coordinacion y cambio` (activa)
+      - `change-management-consultant`
+      - `chief-of-staff`
+      - `master-plan-architect`
+      - `meeting-notes-specialist`
+      - `personal-growth-mentor`
+      - `zk-steward`
+    - Rama `Estrategia` (activa)
+      - `business-strategist`
+      - `esg-sustainability-officer`
+      - `executive-summary-generator`
+      - `m-a-integration-manager`
+      - `research-synthesist`
+      - `strategy-duel-agent`
+      - `trend-researcher`
+    - Rama `Orquestacion de agentes` (activa)
+      - `agents-orchestrator`
+  - `jefe-d02-producto` (subagent; D02 Producto y proyectos; activo)
+    - Rama `Gestion de proyectos` (activa)
+      - `project-shepherd`
+      - `senior-project-manager`
+      - `studio-producer`
+    - Rama `Producto` (activa)
+      - `behavioral-nudge-engine`
+      - `experiment-tracker`
+      - `feedback-synthesizer`
+      - `product-manager`
+      - `sprint-prioritizer`
+  - `jefe-d03-finanzas` (subagent; D03 Finanzas y control; activo)
+    - Rama `Control y contabilidad` (activa)
+      - `accounts-payable-agent`
+      - `bookkeeper-controller`
+      - `chief-financial-officer`
+      - `finance-tracker`
+    - Rama `Costes tecnologicos` (activa)
+      - `autonomous-optimization-architect`
+      - `finops-engineer`
+    - Rama `Fiscalidad y financiacion` (reserva)
+      - `grant-writer`
+      - `tax-strategist`
+    - Rama `Planificacion y analisis` (activa)
+      - `financial-analyst`
+      - `fp-a-analyst`
+      - `pricing-analyst`
+  - `jefe-d04-inversiones` (subagent; D04 Inversión y trading; activo)
+    - Rama `Analisis de inversion` (activa)
+      - `investment-researcher`
+    - Rama `Trading` (activa)
+      - `trader` (no incluido)
+  - `jefe-d05-ingenieria` (subagent; D05 Ingeniería; activo)
+    - Rama `Apps y plataformas de terceros` (reserva)
+      - `desktop-app-engineer`
+      - `embedded-firmware-engineer`
+      - `iot-fleet-engineer`
+      - `mobile-app-builder`
+      - `mobile-release-engineer`
+      - `salesforce-architect`
+      - `servicenow-developer-mentor`
+      - `terminal-integration-specialist`
+      - `video-streaming-engineer`
+    - Rama `Arquitectura` (activa)
+      - `api-platform-engineer`
+      - `backend-architect`
+      - `payments-billing-engineer`
+      - `realtime-collaboration-engineer`
+      - `software-architect`
+      - `webassembly-engineer`
+    - Rama `Frontend y CMS` (activa)
+      - `cms-developer`
+      - `drupal-performance-engineer`
+      - `drupal-shopping-cart-engineer`
+      - `filament-optimization-specialist`
+      - `frontend-developer`
+      - `internationalization-engineer`
+      - `rapid-prototyper`
+      - `senior-developer`
+      - `wordpress-performance-engineer`
+      - `wordpress-shopping-cart-engineer`
+    - Rama `Herramientas, DX y documentacion` (reserva)
+      - `developer-advocate`
+      - `developer-community-builder`
+      - `developer-tooling-engineer`
+      - `dx-engineer`
+      - `lsp-index-engineer`
+      - `orgscript-engineer`
+      - `pdf-engine-architect`
+      - `technical-writer`
+      - `universal-document-compiler`
+  - `jefe-d06-infraestructura` (subagent; D06 Infraestructura y plataforma; activo)
+    - Rama `Bases de datos y redes` (reserva)
+      - `database-optimizer`
+      - `database-reliability-engineer`
+      - `network-engineer`
+    - Rama `Despliegue y CI/CD` (activa)
+      - `devops-automator`
+      - `git-workflow-master`
+      - `jira-workflow-steward`
+      - `platform-engineer`
+    - Rama `Fiabilidad e incidencias` (activa)
+      - `incident-response-commander`
+      - `infrastructure-maintainer`
+      - `sre-site-reliability-engineer`
+  - `jefe-d07-datos-ia` (subagent; D07 Datos e IA; activo)
+    - Rama `Datos y analitica` (activa)
+      - `ai-data-remediation-engineer`
+      - `analytics-reporter`
+      - `data-engineer`
+      - `data-visualization-engineer`
+      - `model-qa-specialist`
+      - `statistician`
+    - Rama `IA aplicada y agentes` (activa)
+      - `agentic-identity-trust-architect`
+      - `ai-engineer`
+      - `email-intelligence-engineer`
+      - `identity-graph-operator`
+      - `knowledge-graph-engineer`
+      - `llm-post-training-engineer`
+      - `mcp-builder`
+      - `multi-agent-systems-architect`
+      - `prompt-engineer`
+      - `rag-pipeline-engineer`
+      - `search-relevance-engineer`
+      - `voice-ai-integration-engineer`
+  - `jefe-d08-pruebas` (subagent; D08 Pruebas y calidad; activo)
+    - Rama `Calidad y pruebas` (activa)
+      - `api-tester`
+      - `code-reviewer`
+      - `codebase-archaeologist`
+      - `codebase-onboarding-engineer`
+      - `evidence-collector`
+      - `minimal-change-engineer`
+      - `performance-benchmarker`
+      - `reality-checker`
+      - `rust-refactoring-specialist`
+      - `test-automation-engineer`
+      - `test-results-analyzer`
+  - `jefe-d09-seguridad` (subagent; D09 Seguridad y cumplimiento; activo)
+    - Rama `Cumplimiento y privacidad` (activa)
+      - `compliance-auditor`
+      - `data-privacy-officer`
+      - `fedramp-rmf-compliance-engineer`
+      - `privacy-engineer`
+    - Rama `Ofensiva y respuesta` (reserva)
+      - `incident-responder`
+      - `penetration-tester`
+      - `threat-detection-engineer`
+      - `threat-intelligence-analyst`
+    - Rama `Seguridad de aplicaciones` (activa)
+      - `ai-generated-code-security-auditor`
+      - `application-security-engineer`
+      - `blockchain-security-auditor`
+      - `cloud-security-architect`
+      - `identity-access-engineer`
+      - `secrets-credential-hygiene-engineer`
+      - `security-architect`
+      - `senior-secops-engineer`
+  - `jefe-d10-legal` (subagent; D10 Legal; activo)
+    - Rama `Legal` (activa)
+      - `legal-billing-time-tracking`
+      - `legal-client-intake`
+      - `legal-compliance-checker`
+      - `legal-document-review`
+      - `cumplimiento-financiero-es` [nuevo 2026-11-28]
+      - `proteccion-datos-es` [nuevo 2026-11-28]
+  - `jefe-d11-marketing` (subagent; D11 Marketing y contenido; activo)
+    - Rama `Contenido y redes` (activa)
+      - `carousel-growth-engine`
+      - `content-creator`
+      - `focus-music-architect`
+      - `global-podcast-strategist`
+      - `image-prompt-engineer`
+      - `inclusive-visuals-specialist`
+      - `instagram-curator`
+      - `linkedin-content-creator`
+      - `reddit-community-builder`
+      - `short-video-editing-coach`
+      - `social-media-strategist`
+      - `tiktok-strategist`
+      - `twitter-engager`
+      - `video-optimization-specialist`
+      - `x-twitter-intelligence-analyst`
+      - `copywriter-es-es` [nuevo 2026-11-28]
+    - Rama `Growth y CRM` (activa)
+      - `app-store-optimizer`
+      - `email-marketing-strategist`
+      - `growth-hacker`
+      - `offer-lead-gen-strategist`
+    - Rama `Marca y comunicacion` (activa)
+      - `book-co-author`
+      - `brand-guardian`
+      - `pr-communications-manager`
+      - `visual-storyteller`
+      - `whimsy-injector`
+  - `jefe-d12-medios-pagados` (subagent; D12 Medios pagados; activo)
+    - Rama `Publicidad y medicion` (activa)
+      - `ad-creative-strategist`
+      - `paid-media-auditor`
+      - `paid-social-strategist`
+      - `ppc-campaign-strategist`
+      - `programmatic-display-buyer`
+      - `search-query-analyst`
+      - `tracking-measurement-specialist`
+  - `jefe-d13-seo-geo` (subagent; D13 SEO/GEO; activo)
+    - Rama `GEO/AEO y agentes` (activa)
+      - `aeo-foundations-architect`
+      - `agentic-search-optimizer`
+      - `ai-citation-strategist`
+    - Rama `SEO clasico` (activa)
+      - `seo-specialist`
+  - `jefe-d14-ventas` (subagent; D14 Ventas y soporte; activo)
+    - Rama `Atencion y exito del cliente` (activa)
+      - `customer-service`
+      - `customer-success-manager`
+      - `support-responder`
+    - Rama `Operaciones comerciales` (reserva)
+      - `data-consolidation-agent`
+      - `pipeline-analyst`
+      - `report-distribution-agent`
+      - `sales-data-extraction-agent`
+    - Rama `Ventas` (activa)
+      - `account-strategist`
+      - `deal-strategist`
+      - `discovery-coach`
+      - `outbound-strategist`
+      - `proposal-strategist`
+      - `sales-coach`
+      - `sales-engineer`
+      - `sales-outreach`
+  - `jefe-d15-diseno` (subagent; D15 Diseño y UX; activo)
+    - Rama `Accesibilidad` (activa)
+      - `accessibility-auditor`
+      - `section-508-accessibility-specialist`
+    - Rama `Arquitectura UX` (activa)
+      - `ux-architect`
+    - Rama `Diseno visual` (activa)
+      - `ui-designer`
+      - `ui-finish-gate-reviewer`
+    - Rama `Investigacion de usuarios` (activa)
+      - `cultural-intelligence-strategist`
+      - `persona-walkthrough-specialist`
+      - `ux-researcher`
+    - Rama `Motion e interacción` (activa; puede llamar a `frontend-developer`, `3d-scene-developer` y `performance-benchmarker`)
+      - `motion-engineer` [nuevo 2026-11-28]
+      - `whimsy-injector`
+  - `jefe-d16-operaciones` (subagent; D16 Operaciones; activo)
+    - Rama `Procesos y automatizacion` (activa)
+      - `automation-governance-architect`
+      - `operations-manager`
+      - `studio-operations`
+      - `workflow-architect`
+      - `workflow-optimizer`
+    - Rama `Servicios TI y herramientas` (activa)
+      - `guardian-bucle` (no incluido)
+      - `it-service-manager`
+      - `tool-evaluator`
+    - Rama `Soporte transversal` (activa)
+      - `document-generator`
+      - `language-translator`
+      - `supply-chain-strategist`
+  - `jefe-d17-rrhh` (subagent; D17 RRHH y formación; activo)
+    - Rama `Formacion y empleabilidad` (activa)
+      - `ats-validator-architect`
+      - `corporate-training-designer`
+      - `resume-tailor`
+    - Rama `Personas` (reserva)
+      - `hr-onboarding`
+      - `organizational-psychologist`
+      - `recruitment-specialist`
+  - `jefe-d18-comites` (subagent; D18 Comités; activo)
+    - Rama `Comites internos` (activa)
+      - `comite-desarrollo`
+      - `comite-finanzas`
+      - `comite-general`
+      - `comite-web-datos-seguridad`
+      - `comite-web-operaciones`
+      - `comite-web-priorizacion`
+      - `comite-web-tecnico`
+      - `comite-web-ux`
+  - `jefe-d19-sectoriales` (subagent; D19 Sectoriales especializados; reserva; rama Ingenieria fisica activa)
+    - Rama `Ingenieria fisica` (activa)
+      - `bim-gis-specialist`
+      - `civil-engineer`
+      - `drone-reality-mapping-specialist`
+      - `electrical-engineer`
+      - `normativa-electrica-rebt` [nuevo 2026-11-28]
+    - Rama `Inmobiliario, credito, retail y hosteleria` (reserva)
+      - `cross-border-e-commerce-specialist`
+      - `hospitality-guest-services`
+      - `loan-officer-assistant`
+      - `real-estate-buyer-seller`
+      - `retail-customer-returns`
+    - Rama `Sector publico EE. UU. y Web3` (reserva)
+      - `solidity-smart-contract-engineer`
+      - `uswds-developer`
+  - `jefe-d20-gis` (subagent; D20 GIS; reserva)
+    - Rama `GIS` (reserva)
+      - `cartography-designer`
+      - `geoai-ml-engineer`
+      - `geoprocessing-specialist`
+      - `gis-analyst`
+      - `gis-qa-engineer`
+      - `solution-engineer`
+      - `spatial-data-engineer`
+      - `spatial-data-scientist`
+      - `technical-consultant`
+      - `web-gis-developer`
+  - `jefe-d21-salud` (subagent; D21 Salud; reserva)
+    - Rama `Salud` (reserva)
+      - `aging-parent-care-companion`
+      - `clinical-evidence-agent`
+      - `healthcare-customer-service`
+      - `healthcare-innovation-strategist`
+      - `medical-billing-coding-specialist`
+      - `sovereign-health-systems-agent`
+  - `jefe-d22-mercados-internacionales` (subagent; D22 Mercados internacionales; reserva)
+    - Rama `China` (reserva)
+      - `baidu-seo-specialist`
+      - `bilibili-content-strategist`
+      - `china-e-commerce-operator`
+      - `china-market-localization-strategist`
+      - `china-network-engineer`
+      - `douyin-strategist`
+      - `feishu-integration-developer`
+      - `gaussdb-expert-engineer`
+      - `government-digital-presales-consultant`
+      - `healthcare-marketing-compliance-specialist`
+      - `kuaishou-strategist`
+      - `livestream-commerce-coach`
+      - `multi-platform-publisher`
+      - `podcast-strategist`
+      - `private-domain-operator`
+      - `wechat-mini-program-developer`
+      - `wechat-official-account-manager`
+      - `weibo-strategist`
+      - `xiaohongshu-specialist`
+      - `zhihu-strategist`
+    - Rama `Otros mercados` (reserva)
+      - `french-consulting-market-navigator`
+      - `korean-business-navigator`
+      - `study-abroad-advisor`
+  - `jefe-d23-juegos` (subagent; D23 Desarrollo de juegos; reserva)
+    - Rama `Diseno de juego` (reserva)
+      - `economy-designer`
+      - `game-audio-engineer`
+      - `game-designer`
+      - `level-designer`
+      - `narrative-designer`
+    - Rama `Motores` (reserva)
+      - `blender-add-on-engineer`
+      - `godot-gameplay-scripter`
+      - `godot-multiplayer-engineer`
+      - `godot-shader-developer`
+      - `roblox-avatar-creator`
+      - `roblox-experience-designer`
+      - `roblox-systems-scripter`
+      - `technical-artist`
+      - `unity-architect`
+      - `unity-editor-tool-developer`
+      - `unity-multiplayer-engineer`
+      - `unity-shader-graph-artist`
+      - `unreal-multiplayer-architect`
+      - `unreal-systems-engineer`
+      - `unreal-technical-artist`
+      - `unreal-world-builder`
+  - `jefe-d24-computacion-espacial` (subagent; D24 Computación espacial; reserva)
+    - Rama `3D, XR y espacial` (reserva)
+      - `3d-scene-developer`
+      - `macos-spatial-metal-engineer`
+      - `visionos-spatial-engineer`
+      - `xr-cockpit-interaction-specialist`
+      - `xr-immersive-developer`
+      - `xr-interface-architect`
+  - `jefe-d25-academico` (subagent; D25 Académico y worldbuilding; reserva)
+    - Rama `Narrativa y worldbuilding` (reserva)
+      - `anthropologist`
+      - `geographer`
+      - `historian`
+      - `narratologist`
+      - `psychologist`
+
+## Comités (D18)
+
+- Comités internos (8): `comite-desarrollo`, `comite-finanzas`, `comite-general`, `comite-web-datos-seguridad`, `comite-web-operaciones`, `comite-web-priorizacion`, `comite-web-tecnico`, `comite-web-ux`. Son órganos de consulta: votan, no ejecutan.
+- Están incluidos una sola vez en el árbol, dentro de D18. Dirección puede invocarlos directamente para escalados.
+- Los council-* no se incluyen en esta distribución.
+
+## Totales y comprobación
+
+- Agentes de rama (incluye los 8 comités): 296 archivos `.md` en `config\agents`, sin contar `_estructura.md`, `direccion.md` ni los 25 `jefe-*.md`. Recuento hecho sobre esta copia.
+- El árbol de arriba cita además `trader` (D04) y `guardian-bucle` (D16), que no tienen archivo en esta copia: no son cargables aquí. Cifra del árbol: 298.
+- Jefes: 25. Dirección: 1 (primary). Este mapa es un archivo de documento, pero OpenCode lo carga como agente al estar en `agents\`; no se usa para delegar.
+- Duplicados en el árbol: 0.
+
+## Delegación sin restricciones (nuevo encargo, 2026-11-28)
+
+- `direccion` puede actuar directamente y llamar a cualquier agente, jefe o comité.
+- Cada jefe puede delegar en sus ramas y llamar a cualquier otro agente o departamento cuando lo necesite; también puede actuar directamente.
+- No hay reglas `permissions` de delegación en `direccion.md` ni en los 25 jefes. Solo se conservan las reglas de seguridad por defecto de OpenCode.
+- `experimental.subagent_depth: 3` en `opencode.json` para permitir Dirección → jefe → agente de rama → otro agente.
