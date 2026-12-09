@@ -29,3 +29,9 @@ Antes de eliminar o reemplazar algo, copia el original a `_respaldo-borrados\AAA
 
 ## Informe final
 Maximo 10 lineas: que se hizo, archivos tocados, resultado de la verificacion, pendientes.
+
+## Reparto del trabajo
+NO lances tareas con oc-tarea.ps1 ni con `opencode run` desde dentro de esta tarea: provoca bucles de procesos. Reparte el trabajo con subagentes (herramienta subagent). El script rechaza las llamadas anidadas (exit 3).
+
+## Navegador
+Si abres un navegador (preferencia Brave) para revisar o probar, reutiliza una sola pestana y, al terminar (o si falla), cierra todas las pestanas y ventanas que abriste tu. No dejes ninguna abierta. Confirmalo en el informe final.

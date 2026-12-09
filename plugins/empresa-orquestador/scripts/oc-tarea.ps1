@@ -37,10 +37,26 @@ param(
 )
 $ErrorActionPreference = "Stop"
 
+# --- Guardia anti-bucle: una tarea lanzada por otra tarea NO puede lanzar mas tareas con este script ---
+# (Un agente de OpenCode que llamaba a oc-tarea.ps1 creaba otra "direccion" que llamaba otra vez: bucle de decenas de procesos.)
+# Los agentes deben repartir el trabajo con subagentes (herramienta subagent), no con oc-tarea.ps1.
+# La variable OC_TAREA_NIVEL solo se pasa al proceso hijo (OpenCode); este proceso no la fija.
+# Excepcion explicita del usuario: variable de entorno OC_PERMITIR_ANIDADA=1.
+if ($env:OC_TAREA_NIVEL -and $env:OC_PERMITIR_ANIDADA -ne "1") {
+  Write-Host "[oc-tarea] RECHAZADO: llamada anidada (nivel $($env:OC_TAREA_NIVEL)). Una tarea de OpenCode no debe lanzar otras con oc-tarea.ps1: usa subagentes. Si lo necesitas, el usuario puede fijar OC_PERMITIR_ANIDADA=1."
+  exit 3
+}
+# Tope global de seguridad: no mas de 12 lanzadores a la vez en esta maquina.
+$activos = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^powershell' -and $_.CommandLine -like '*oc-tarea.ps1*' -and $_.ProcessId -ne $PID }).Count
+if ($activos -gt 12) {
+  Write-Host "[oc-tarea] RECHAZADO: demasiados lanzadores activos ($activos). Posible bucle; espera o revisa los procesos."
+  exit 4
+}
+
 # --- 1. Modelo: solo NVIDIA ---
 if ($Ligera) { $Modelo = "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b" }
-if (-not $Modelo -or -not $Modelo.StartsWith("nvidia/")) {
-  Write-Host "[oc-tarea] ABORTADO: este plugin exige un modelo NVIDIA (el valor de -Modelo debe empezar por 'nvidia/'). Recibido: '$Modelo'"
+if (-not $Modelo -or ($Modelo -ne "auto" -and -not $Modelo.StartsWith("nvidia/"))) {
+  Write-Host "[oc-tarea] ABORTADO: este plugin exige un modelo NVIDIA (el valor de -Modelo debe empezar por 'nvidia/', o ser 'auto'). Recibido: '$Modelo'"
   exit 2
 }
 
@@ -153,6 +169,38 @@ if ($mensaje.Length -gt 24000) {
   # La linea de comandos de Windows tiene limite: se le pide a OpenCode que lea el prompt del archivo.
   $mensaje = "Lee el archivo " + $promptAbs + " y ejecuta exactamente las instrucciones que contiene."
 }
+# --- Cola por modelo (NVIDIA limita las peticiones por modelo: HTTP 429) ---
+# Huecos en <carpeta del script>\cola\<modelo>-N.lock con bloqueo exclusivo (se liberan solos al morir el proceso).
+# -Modelo auto (opcional): usa el primer modelo con hueco libre: ultra, super-vl, lightning. Con un modelo concreto,
+# espera hueco de ESE modelo y NO cambia de modelo. Maximo por modelo: env OC_MAX_CONCURRENTES (por defecto 2).
+$maxConc = 2
+if ($env:OC_MAX_CONCURRENTES -and [int]$env:OC_MAX_CONCURRENTES -gt 0) { $maxConc = [int]$env:OC_MAX_CONCURRENTES }
+if ($Modelo -eq "auto") {
+  $candidatos = @("nvidia/nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b", "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b")
+} else { $candidatos = @($Modelo) }
+$colaDir = Join-Path $PSScriptRoot "cola"
+New-Item -ItemType Directory -Force $colaDir | Out-Null
+$hueco = $null
+$t0cola = Get-Date
+$avisadoCola = $false
+while (-not $hueco) {
+  foreach ($cand in $candidatos) {
+    $nomCand = ($cand -replace '[^A-Za-z0-9.-]', '_')
+    for ($ih = 1; $ih -le $maxConc; $ih++) {
+      try {
+        $hueco = [System.IO.File]::Open((Join-Path $colaDir "$nomCand-$ih.lock"), 'OpenOrCreate', 'ReadWrite', 'None')
+        $Modelo = $cand
+        break
+      } catch { $hueco = $null }
+    }
+    if ($hueco) { break }
+  }
+  if ($hueco) { break }
+  if (-not $avisadoCola) { Write-Host "[oc-tarea] EN COLA: todos los huecos ocupados; espero ($Titulo)"; $avisadoCola = $true }
+  if (((Get-Date) - $t0cola).TotalSeconds -gt 7200) { Write-Host "[oc-tarea] ABORTADO: espera en cola superior a 2 h"; exit 5 }
+  Start-Sleep -Seconds 5
+}
+Write-Host "[oc-tarea] modelo: $Modelo"
 $ocArgs = @("run", "--auto", "--archived", "--title", $Titulo, "--agent", $Agente, "--model", $Modelo, $mensaje)
 $lineaArgs = ($ocArgs | ForEach-Object { Citar-Arg $_ }) -join " "
 $patronCola = 'queue max_wait_ms|retrying \(attempt'
@@ -168,6 +216,7 @@ function Invocar-Intento {
   if ($oc -match '\.(cmd|bat)$') { $psi.FileName = $env:ComSpec; $psi.Arguments = '/c ""' + $oc + '" ' + $lineaArgs + '"' }
   else { $psi.FileName = $oc; $psi.Arguments = $lineaArgs }
   $psi.WorkingDirectory = $Proyecto
+  $psi.EnvironmentVariables["OC_TAREA_NIVEL"] = "1"
   $psi.UseShellExecute = $false
   $psi.RedirectStandardInput = $true
   $psi.RedirectStandardOutput = $true

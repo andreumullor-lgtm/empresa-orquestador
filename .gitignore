@@ -11,3 +11,5 @@ secrets.*
 *token*
 *credentials*
 auth.json
+cola/
+*.lock
