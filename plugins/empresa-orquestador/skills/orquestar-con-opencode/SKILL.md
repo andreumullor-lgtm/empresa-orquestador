@@ -19,5 +19,6 @@ Requisitos: OpenCode instalado, API de NVIDIA funcionando y agentes instalados e
 5. **Lanzar:**
    `powershell -NoProfile -ExecutionPolicy Bypass -File "${CLAUDE_PLUGIN_ROOT}/scripts/oc-tarea.ps1" -Proyecto <carpeta> -Prompt <prompt.md> -Titulo <titulo> -Respaldar <rutas que se tocaran> -Aceptacion <script.ps1>`
    El modelo por defecto es el ultra de NVIDIA y no se degrada: usa `-Ligera` (modelo ligero) solo si el usuario lo pide expresamente. `-TiempoMax <s>` acota la duracion total (por defecto 1800), `-TiempoSinSalida <s>` (180) mata el hijo si no emite nada y `-Reintentos <n>` (3 intentos, esperas de 20 s y 60 s, mismo modelo) cubre la cola de NVIDIA; agotados, exit 125 (NO COMPLETO, reintenta mas tarde). Las tareas largas se lanzan en segundo plano.
+5b. **Ver el progreso (si el entorno tiene terminal integrado).** Por cada tarea lanzada, abre una pestana de terminal propia que muestre el log en vivo (`Get-Content <log> -Wait -Tail 20`), titulada con el nombre de la tarea. Cuando la tarea termine (`salida=` o `ACEPTACION=` en el log), cierra esa pestana.
 6. **Solo `ACEPTACION=OK` cuenta como completado.** No te fies del informe de OpenCode. Si falla: prompt de correccion con el error concreto; tras 2 correcciones fallidas, avisa al usuario.
 7. **Opcional:** revision independiente del fondo con otros agentes de Claude.
