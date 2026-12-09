@@ -13,3 +13,4 @@ secrets.*
 auth.json
 cola/
 *.lock
+bucles/

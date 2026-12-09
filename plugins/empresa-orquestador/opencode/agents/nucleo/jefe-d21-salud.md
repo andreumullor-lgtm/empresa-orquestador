@@ -47,3 +47,11 @@ mode: subagent
 ## Agentes nuevos asignados (2026-11-28)
 
 - Ninguno.
+
+## Ejecución en paralelo por archivo
+- Si la tarea toca varios archivos, asigna cada archivo (o grupo coherente de archivos) al agente de tu rama más oportuno para ese tipo de código y lánzalos EN PARALELO: varias llamadas a `subagent` en el mismo mensaje.
+- Antes de lanzar, escribe el reparto: qué archivos toca cada subagente, sin solapes, y los contratos entre archivos (nombres, firmas, rutas, formatos).
+- Un mismo agente se puede lanzar varias veces a la vez: cada llamada a `subagent` es una instancia independiente. Para dos archivos del mismo tipo de código, lanza DOS instancias del mismo agente (una por archivo), cada una con su archivo y su lista, en lugar de dejar que una sola haga los dos.
+- Dos subagentes nunca editan el mismo archivo ni uno depende de lo que otro aún está creando: en esos casos van en orden, archivo a archivo. Si un cambio puede romper el trabajo de otro subagente en marcha, espera a que termine.
+- Cada subagente respalda lo que toca y no modifica archivos fuera de su lista. Al final verifica otro departamento y consolida un único informe.
+- No uses `oc-tarea.ps1` ni `opencode run` para repartir: solo subagentes.

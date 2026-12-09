@@ -35,3 +35,6 @@ NO lances tareas con oc-tarea.ps1 ni con `opencode run` desde dentro de esta tar
 
 ## Navegador
 Si abres un navegador (preferencia Brave) para revisar o probar, reutiliza una sola pestana y, al terminar (o si falla), cierra todas las pestanas y ventanas que abriste tu. No dejes ninguna abierta. Confirmalo en el informe final.
+
+## Paralelismo
+Si la tarea toca varios archivos, reparte cada archivo al subagente mas oportuno y lanzalos EN PARALELO (varias llamadas a subagent en el mismo mensaje), con una lista de archivos por subagente sin solapes y los contratos entre archivos definidos antes. Solo van en orden los archivos con dependencia entre si o compartidos. Nadie edita fuera de su lista.

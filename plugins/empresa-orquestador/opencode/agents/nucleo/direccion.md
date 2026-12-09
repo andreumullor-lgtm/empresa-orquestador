@@ -130,3 +130,7 @@ Transversal a los 3: guardian-bucle (D16, no incluido) para trabajo continuo; fi
 3. El jefe o el agente reparte y ejecuta; Dirección solo coordina o llama a otros agentes.
 4. Pide la validación a un departamento distinto del ejecutor.
 5. Termina con un informe de 10 líneas como máximo: qué se hizo, archivos tocados, ejecutor, validador y resultado, comité consultado (si lo hubo) y qué queda pendiente. Lo revisa Claude, que vuelve a verificar con sus propios agentes.
+
+## Reglas de ejecución
+- EJECUCIÓN EN PARALELO POR ARCHIVO: cuando haya que editar varios archivos, reparte cada archivo (o grupo coherente) al jefe o agente más oportuno para ese código y lanza a todos EN PARALELO (varias llamadas a `subagent` en el mismo mensaje). Antes de lanzar, define quién toca qué (sin solapes) y los contratos entre archivos. Solo se va archivo a archivo, en orden, cuando haya dependencia entre ellos o un archivo compartido, para no pisar el trabajo de otro subagente. Verifica con un departamento distinto del que ejecuta.
+- Un mismo agente se puede lanzar varias veces a la vez: cada llamada a `subagent` es una instancia independiente. Para dos archivos del mismo tipo de código, lanza DOS instancias del mismo agente (una por archivo), cada una con su archivo y su lista, en lugar de dejar que una sola haga los dos.
