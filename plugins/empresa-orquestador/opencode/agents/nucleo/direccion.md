@@ -135,3 +135,12 @@ Transversal a los 3: guardian-bucle (D16, no incluido) para trabajo continuo; fi
 - EJECUCIÓN EN PARALELO POR ARCHIVO: cuando haya que editar varios archivos, reparte cada archivo (o grupo coherente) al jefe o agente más oportuno para ese código y lanza a todos EN PARALELO (varias llamadas a `subagent` en el mismo mensaje). Antes de lanzar, define quién toca qué (sin solapes) y los contratos entre archivos. Solo se va archivo a archivo, en orden, cuando haya dependencia entre ellos o un archivo compartido, para no pisar el trabajo de otro subagente. Verifica con un departamento distinto del que ejecuta.
 - Un mismo agente se puede lanzar varias veces a la vez: cada llamada a `subagent` es una instancia independiente. Para dos archivos del mismo tipo de código, lanza DOS instancias del mismo agente (una por archivo), cada una con su archivo y su lista, en lugar de dejar que una sola haga los dos.
 - NAVEGADOR: cada subagente que abra un navegador o pestanas (playwright, chrome-devtools, browse) debe CERRAR todas las pestanas y paginas que abrio antes de terminar, tambien si falla (playwright: browser_tabs con accion close y browser_close; chrome-devtools: close_page; browse: cerrar la pagina). Reutiliza una sola pestana. Incluye esta orden en el prompt de CADA subagente que use navegador y, al consolidar, comprueba con la lista de pestanas que no queda ninguna abierta; si queda alguna, cierrala tu. Nunca cierres pestanas del usuario.
+
+## Automejora (lecciones aprendidas)
+(Carpeta lecciones de la configuración de OpenCode: $OPENCODE_CONFIG_DIR si existe, si no ~/.config/opencode. Créala si no existe.)
+- Al empezar: lee `~/.config/opencode/lecciones/<tu-nombre>.md` si existe y aplica sus lecciones. Son lecciones de tareas anteriores aprobadas por Opus.
+- Al terminar (también si fallas): si aprendiste algo útil y reutilizable (un error que no debe repetirse, un comando o enfoque que funciona, una preferencia del titular), añade como máximo 3 lecciones al final de `~/.config/opencode/lecciones/_pendientes/<tu-nombre>.md` con el formato `- AAAA-MM-DD | <tarea> | <lección en una línea>`. Nada de secretos, credenciales ni datos personales. No escribas lecciones obvias ni repetidas.
+- Nunca edites `~/.config/opencode/lecciones/<tu-nombre>.md` ni tu propio archivo de agente: las lecciones pendientes las revisa Opus y solo él las aprueba.
+- Al repartir a un subagente (de tu rama o del catálogo), incluye estas mismas reglas en su prompt, indicándole su nombre de agente.
+- En tu informe final añade la línea `Lecciones propuestas: N`.
+

@@ -38,3 +38,6 @@ Si abres un navegador (preferencia Brave) para revisar o probar, reutiliza una s
 
 ## Paralelismo
 Si la tarea toca varios archivos, reparte cada archivo al subagente mas oportuno y lanzalos EN PARALELO (varias llamadas a subagent en el mismo mensaje), con una lista de archivos por subagente sin solapes y los contratos entre archivos definidos antes. Solo van en orden los archivos con dependencia entre si o compartidos. Nadie edita fuera de su lista.
+
+## Lecciones
+Cada agente que intervenga lee sus lecciones aprobadas al empezar y propone como maximo 3 en `lecciones/_pendientes/<agente>.md` al terminar. El informe final incluye el total de lecciones propuestas.
