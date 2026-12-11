@@ -1,0 +1,2 @@
+# Agentes de OpenCode: siempre LF (el frontmatter se valida con \n)
+plugins/empresa-orquestador/opencode/agents/**/*.md text eol=lf

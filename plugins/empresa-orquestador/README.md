@@ -4,7 +4,7 @@
 
 Un orquestador para Claude Code. Tú das tareas a Claude (con el modelo que uses); Claude **no las ejecuta**: redacta un prompt autocontenido y un script de aceptación, y lanza el trabajo en **OpenCode** con el modelo grande de NVIDIA (`nvidia/nvidia/nemotron-3-ultra-550b-a55b`). Dentro de OpenCode, el agente `direccion` segmenta la tarea y la reparte entre departamentos (desarrollo, comités, etc.). Al terminar, Claude verifica **fuera de OpenCode** con el script de aceptación: solo `ACEPTACION=OK` cuenta como completado.
 
-Los 322 agentes (39 propios + 283 de catálogo) viajan dentro del plugin como carga útil para OpenCode (`opencode/agents/`). **No se cargan en Claude Code**, así que no consumen contexto allí.
+Los 321 agentes (39 propios + 282 de catálogo) viajan dentro del plugin como carga útil para OpenCode (`opencode/agents/`). **No se cargan en Claude Code**, así que no consumen contexto allí.
 
 ## Requisitos obligatorios
 
@@ -71,7 +71,7 @@ Simulaciones para pruebas: `OC_TAREA_SIMULAR_FALLO` (lista de modelos a simular 
 - Al matar el proceso hijo por silencio, la sesión ya enviada a OpenCode puede seguir ejecutándose en segundo plano (se observó que un hijo matado a 1 s terminó igualmente su trabajo). Un reintento puede por tanto duplicar acciones: redacta tareas idempotentes.
 - El control de arranque prueba el modelo **ultra** (llamada mínima, timeout 120 s). La capa gratuita de NVIDIA encola peticiones y el ultra a veces tarda minutos en responder: pueden darse fallos transitorios del control ("modelo ultra sin respuesta ahora (cola de NVIDIA)"; el fallo se recuerda 2 min). El lanzador reintenta con el mismo modelo y nunca baja de modelo; solo `-Ligera` lo cambia y solo si el usuario lo pide. No se puede garantizar la disponibilidad de la capa gratuita de NVIDIA.
 - Solo se comprueba que un modelo `nvidia/*` responde, no que sea gratuito (depende de tu cuenta).
-- El coste de contexto de los 322 agentes ya no aplica en Claude, porque no se cargan allí.
+- El coste de contexto de los 321 agentes ya no aplica en Claude, porque no se cargan allí.
 
 ## Licencia
 

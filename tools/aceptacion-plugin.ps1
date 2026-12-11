@@ -37,8 +37,8 @@ foreach ($d in $dirs) {
   Write-Host "INFO  $d : $n agentes"
 }
 Write-Host "INFO  total agentes: $total, nombres unicos: $($nombres.Count)"
-if ($total -ne 322) { Falla "se esperaban 322 agentes y hay $total" }
-if ($nombres.Count -ne 322) { Falla "se esperaban 322 nombres unicos y hay $($nombres.Count)" }
+if ($total -ne 321) { Falla "se esperaban 321 agentes y hay $total" }
+if ($nombres.Count -ne 321) { Falla "se esperaban 321 nombres unicos y hay $($nombres.Count)" }
 if (Test-Path (Join-Path $Raiz "$pl\agents")) { Falla "existe la carpeta agents\ dentro del plugin (los agentes no deben cargarse en Claude)" }
 if (-not $nombres.ContainsKey('direccion')) { Falla "falta direccion" }
 

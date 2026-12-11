@@ -4,7 +4,7 @@
 
 Un orquestador para Claude Code. Tú das tareas a Claude (con el modelo que uses); Claude **no las ejecuta**: redacta un prompt autocontenido y un script de aceptación, y lanza el trabajo en **OpenCode** con el modelo grande de NVIDIA (`nvidia/nvidia/nemotron-3-ultra-550b-a55b`). Si ese modelo se satura o falla, la tarea baja sola al siguiente de la cadena (ver "Modelos y límites"). Dentro de OpenCode, el agente `direccion` segmenta la tarea y la reparte entre departamentos (desarrollo, comités, etc.). Al terminar, Claude verifica **fuera de OpenCode** con el script de aceptación: solo `ACEPTACION=OK` cuenta como completado.
 
-Los 322 agentes (39 propios + 283 de catálogo) viajan dentro del plugin como carga útil para OpenCode (`opencode/agents/`). **No se cargan en Claude Code**, así que no consumen contexto allí.
+Los 321 agentes (39 propios + 282 de catálogo) viajan dentro del plugin como carga útil para OpenCode (`opencode/agents/`). **No se cargan en Claude Code**, así que no consumen contexto allí.
 
 ## Requisitos obligatorios
 
@@ -80,7 +80,7 @@ Dirección y los jefes D01, D05 y D15 usan el modelo de la tarea; D08 y sus rama
 - El control de arranque prueba los modelos NVIDIA en orden (ultra, super-vl, step-5, lightning; 30 s como máximo cada uno) y basta con que responda uno. Una clave inválida (401) sigue bloqueando. No se puede garantizar la disponibilidad de la capa gratuita de NVIDIA; al llegar a los modelos `opencode/*` el registro avisa con `AVISO TITULAR`.
 - El corte de reintentos 429 y el reparto por agente se han probado con simulaciones, todavía no con un 429 real de NVIDIA en una tarea grande.
 - Solo se comprueba que un modelo `nvidia/*` responde, no que sea gratuito (depende de tu cuenta).
-- El coste de contexto de los 322 agentes ya no aplica en Claude, porque no se cargan allí.
+- El coste de contexto de los 321 agentes ya no aplica en Claude, porque no se cargan allí.
 
 ## Licencia (resumen)
 
