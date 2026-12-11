@@ -2,7 +2,7 @@
 
 ## Qué es
 
-Un orquestador para Claude Code. Tú das tareas a Claude (con el modelo que uses); Claude **no las ejecuta**: redacta un prompt autocontenido y un script de aceptación, y lanza el trabajo en **OpenCode** con el modelo grande de NVIDIA (`nvidia/nvidia/nemotron-3-ultra-550b-a55b`). Dentro de OpenCode, el agente `direccion` segmenta la tarea y la reparte entre departamentos (desarrollo, comités, etc.). Al terminar, Claude verifica **fuera de OpenCode** con el script de aceptación: solo `ACEPTACION=OK` cuenta como completado.
+Un orquestador para Claude Code. Tú das tareas a Claude (con el modelo que uses); Claude **no las ejecuta**: redacta un prompt autocontenido y un script de aceptación, y lanza el trabajo en **OpenCode** con el modelo grande de NVIDIA (`nvidia/nvidia/nemotron-3-ultra-550b-a55b`). Si ese modelo se satura o falla, la tarea baja sola al siguiente de la cadena (ver "Modelos y límites"). Dentro de OpenCode, el agente `direccion` segmenta la tarea y la reparte entre departamentos (desarrollo, comités, etc.). Al terminar, Claude verifica **fuera de OpenCode** con el script de aceptación: solo `ACEPTACION=OK` cuenta como completado.
 
 Los 322 agentes (39 propios + 283 de catálogo) viajan dentro del plugin como carga útil para OpenCode (`opencode/agents/`). **No se cargan en Claude Code**, así que no consumen contexto allí.
 
@@ -34,7 +34,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/instalar-agentes-ope
 
 1. Instalas el plugin (requiere OpenCode y NVIDIA operativos).
 2. Mandas tareas a Claude.
-3. Claude redacta el prompt (`templates/prompt-tarea.md`) y el script de aceptación (`templates/aceptacion-ejemplo.ps1`) y los lanza con `scripts/oc-tarea.ps1` (modelo ultra por defecto; `-TiempoMax <s>`, por defecto 1800 en total, mata el proceso hijo y su árbol y sale con 124; `-TiempoSinSalida <s>`, por defecto 180, mata el hijo si pasa ese tiempo sin ninguna salida; `-Reintentos <n>`, por defecto 3 intentos, reintenta con el MISMO modelo esperando 20 s y 60 s solo si no hubo salida del agente, y agotados sale con 125 sin cambiar de modelo; `-Ligera` usa el modelo ligero y solo debe usarse si el usuario lo pide expresamente).
+3. Claude redacta el prompt (`templates/prompt-tarea.md`) y el script de aceptación (`templates/aceptacion-ejemplo.ps1`) y los lanza con `scripts/oc-tarea.ps1` (modelo ultra por defecto; `-TiempoMax <s>`, por defecto 1800 en total, mata el proceso hijo y su árbol y sale con 124; `-TiempoSinSalida <s>`, por defecto 180, mata el hijo si pasa ese tiempo sin ninguna salida; `-Reintentos <n>`, por defecto 3 intentos con el mismo modelo, esperando 20 s y 60 s, solo si no hubo salida del agente; ante un error recuperable (429, 401, 5xx, timeout) pasa al siguiente modelo de la cadena; `-MaxReintentos429 <n>`, por defecto 3 (o la variable `OC_MAX_REINTENTOS_429`; 0 lo desactiva), corta los reintentos internos de OpenCode por 429 y pasa al siguiente modelo; `-Ligera` usa el modelo ligero y solo debe usarse si el usuario lo pide expresamente). La salida del agente se escribe en el registro en directo.
 4. `direccion` reparte entre departamentos según el contexto.
 5. Claude verifica con el script de aceptación: solo `ACEPTACION=OK` cuenta.
 
@@ -59,13 +59,21 @@ Simulaciones para pruebas: `OC_TAREA_SIMULAR_FALLO` (lista de modelos a simular 
 
 `-Modelo auto` usa el primer modelo NVIDIA con hueco libre en la cola (ultra, super-vl, step-5, lightning).
 
+Dirección y los jefes D01, D05 y D15 usan el modelo de la tarea; D08 y sus ramas, `OC_M_PRUEBAS`; el resto de subagentes, `OC_M_MEDIO` (en `opencode.json`, `"model": "{env:OC_M_MEDIO}"`).
+
+## Cambios
+
+- **0.2.4**: cadena de fallback de modelos; corte de reintentos 429 (`-MaxReintentos429`); reparto de modelos por agente; salida en directo en el registro; el control de arranque ya no bloquea si ultra está saturado; puertas de comité y lecciones en Dirección, jefes y comités.
+- **0.2.3**: automejora (Dirección y jefes leen lecciones aprobadas y proponen nuevas).
+
 ## Limitaciones honestas
 
 - Control **blando**: un plugin no puede impedir su instalación y se pueden desactivar los hooks; el lanzador `oc-tarea.ps1` sí se niega a funcionar sin los requisitos.
 - Solo Windows/PowerShell.
 - El reparto Dirección -> departamentos se ha probado con una tarea compuesta pequeña (dos proyectos; el registro mostró llamadas a jefe-d05, jefe-d11 y jefe-d08), no con tareas grandes.
 - Al matar el proceso hijo por silencio, la sesión ya enviada a OpenCode puede seguir ejecutándose en segundo plano (se observó que un hijo matado a 1 s terminó igualmente su trabajo). Un reintento puede por tanto duplicar acciones: redacta tareas idempotentes.
-- El control de arranque prueba el modelo **ultra** (llamada mínima, timeout 120 s). La capa gratuita de NVIDIA encola peticiones y el ultra a veces tarda minutos en responder: pueden darse fallos transitorios del control ("modelo ultra sin respuesta ahora (cola de NVIDIA)"; el fallo se recuerda 2 min). El lanzador reintenta con el mismo modelo y nunca baja de modelo; solo `-Ligera` lo cambia y solo si el usuario lo pide. No se puede garantizar la disponibilidad de la capa gratuita de NVIDIA.
+- El control de arranque prueba los modelos NVIDIA en orden (ultra, super-vl, step-5, lightning; 30 s como máximo cada uno) y basta con que responda uno. Una clave inválida (401) sigue bloqueando. No se puede garantizar la disponibilidad de la capa gratuita de NVIDIA; al llegar a los modelos `opencode/*` el registro avisa con `AVISO TITULAR`.
+- El corte de reintentos 429 y el reparto por agente se han probado con simulaciones, todavía no con un 429 real de NVIDIA en una tarea grande.
 - Solo se comprueba que un modelo `nvidia/*` responde, no que sea gratuito (depende de tu cuenta).
 - El coste de contexto de los 322 agentes ya no aplica en Claude, porque no se cargan allí.
 
