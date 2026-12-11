@@ -42,6 +42,10 @@ Reparto: tarea **simple** = un proyecto y menos de 3 archivos (un único ejecuto
 
 El registro de cada tarea va a `scripts/registros/` o, si no es escribible (la caché del plugin puede ser de solo lectura), a `%LOCALAPPDATA%\empresa-orquestador\registros`; también se puede fijar con `-Registros <ruta>`.
 
+## Ver el progreso en directo
+
+`scripts/ver-tareas.ps1` muestra el registro de las tareas en tiempo real y resalta en color los cambios de modelo, los cortes 429 y los avisos. Con `-Log <archivo>` sigue una sola tarea y termina al acabar (pensado para una pestaña de terminal por tarea); sin `-Log` sigue siempre la tarea más reciente de `scripts/registros/` o `%LOCALAPPDATA%\empresa-orquestador\registros` (o la carpeta de `-Registros <dir>`).
+
 ## Modelos y límites (v0.2.4)
 
 Cadena de fallback (orden): `nvidia/nvidia/nemotron-3-ultra-550b-a55b` → `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b` → `nvidia/stepfun-ai/step-5-preview` → `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b` → `opencode/deepseek-v4.1-flash-free` → `opencode/nemotron-3.5-super-vl-free` → `opencode/big-pickle`.
@@ -63,6 +67,7 @@ Dirección y los jefes D01, D05 y D15 usan el modelo de la tarea; D08 y sus rama
 
 ## Cambios
 
+- **0.2.5**: monitor de tareas en directo (`scripts/ver-tareas.ps1`), una pestaña por tarea.
 - **0.2.4**: cadena de fallback de modelos; corte de reintentos 429 (`-MaxReintentos429`); reparto de modelos por agente; salida en directo en el registro; el control de arranque ya no bloquea si ultra está saturado; puertas de comité y lecciones en Dirección, jefes y comités.
 - **0.2.3**: automejora (Dirección y jefes leen lecciones aprobadas y proponen nuevas).
 
