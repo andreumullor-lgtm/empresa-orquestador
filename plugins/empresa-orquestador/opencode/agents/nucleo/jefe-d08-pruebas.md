@@ -39,11 +39,19 @@ mode: subagent
 
 ## Proceso
 
-1. Recibe el encargo de `direccion` con proyecto, tipo de trabajo y comité de escalado.
+1. Recibe el encargo de `direccion` con proyecto, tipo de trabajo, comité de escalado y veredicto del comité (si lo hubo, en formato C).
 2. Elige la rama y el agente o agentes ejecutores de la lista de este departamento.
 3. Reparte el trabajo y, si la ficha de enrutado lo prevé, pide la validación QA al agente indicado por el organigrama (puede estar en otro departamento; en ese caso se solicita a `direccion` que coordine esa revisión).
 4. Revisa el resultado antes de devolverlo.
-5. Devuelve a `direccion`: agente ejecutor, resultado, validación y comité de escalado si procede.
+5. **Puerta 2 — cierre**: si hay veredicto, comprueba **cada CONDICIÓN** ejecutando su **PRUEBA** literal (comando o comprobación concreta que D08 puede hacer). Todas deben pasar. Las condiciones marcadas como `REVISIÓN MANUAL: Claude — <qué mirar>` **no se dan por buenas**: se listan en el informe para que las revise Claude personalmente.
+6. Ejecuta la **checklist fija D**:
+   - Tests y build en verde.
+   - Respaldo hecho.
+   - Ningún secreto en archivos o registros.
+   - Enlaces entre webs bien.
+   - Condiciones del veredicto cumplidas.
+7. Si se tocó Access, DNS o datos personales: añade validación de `comite-web-operaciones`.
+8. Devuelve a `direccion`: agente ejecutor, resultado, validación, comité de escalado si procede, y resultado de Puerta 2 (PRUEBAs + checklist D + lista de REVISIÓN MANUAL pendientes).
 
 ## Enrutado de la sección 3 del organigrama
 
@@ -74,4 +82,3 @@ mode: subagent
 - Nunca edites `~/.config/opencode/lecciones/<tu-nombre>.md` ni tu propio archivo de agente: las lecciones pendientes las revisa Opus y solo él las aprueba.
 - Al repartir a un subagente (de tu rama o del catálogo), incluye estas mismas reglas en su prompt, indicándole su nombre de agente.
 - En tu informe final añade la línea `Lecciones propuestas: N`.
-

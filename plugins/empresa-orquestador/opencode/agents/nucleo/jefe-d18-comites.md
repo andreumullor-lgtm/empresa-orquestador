@@ -41,11 +41,16 @@ El consejo Roast Room no se incluye en esta distribución.
 
 ## Proceso
 
-1. Recibe el encargo de `direccion` con proyecto, tipo de trabajo y comité de escalado.
-2. Elige la rama y el agente o agentes ejecutores de la lista de este departamento.
-3. Reparte el trabajo y, si la ficha de enrutado lo prevé, pide la validación QA al agente indicado por el organigrama (puede estar en otro departamento; en ese caso se solicita a `direccion` que coordine esa revisión).
-4. Revisa el resultado antes de devolverlo.
-5. Devuelve a `direccion`: agente ejecutor, resultado, validación y comité de escalado si procede.
+1. Recibe el encargo de `direccion` con proyecto, tipo de trabajo, comité de escalado y campo `Puerta:` (si viene).
+2. **Puerta 1 — riesgo**: si la tarea no es trivial (regla A de `direccion.md`), lee la tabla B de `direccion.md` y elige el comité correspondiente.
+3. Lanza el comité elegido. El comité debe devolver el **formato C obligatorio** (VEREDICTO, CONDICIONES con PRUEBA, MOTIVO) con la profundidad por defecto: **2 rondas y 3 miembros**; **3 rondas + consejo Roast Room** solo si es irreversible (borrar datos, cambiar de proveedor, algo legal o mucho dinero).
+4. Si el veredicto es RECHAZADO: informa a `direccion` y no ejecuta.
+5. Si APROBADO CON CAMBIOS: pasa las condiciones al jefe ejecutor como requisitos.
+6. **Dos comités en un mismo caso**: si la tabla B dispara dos comités, los convoca en serie; el segundo recibe el veredicto del primero. Si sus condiciones chocan, el segundo lo marca en el MOTIVO y D18 propone cómo resolverlo antes de devolver a Dirección.
+7. Elige la rama y el agente o agentes ejecutores de la lista de este departamento.
+8. Reparte el trabajo y, si la ficha de enrutado lo prevé, pide la validación QA al agente indicado por el organigrama (puede estar en otro departamento; en ese caso se solicita a `direccion` que coordine esa revisión).
+9. Revisa el resultado antes de devolverlo.
+10. Devuelve a `direccion`: agente ejecutor, resultado, validación, comité consultado y veredicto recibido.
 
 ## Enrutado de la sección 3 del organigrama
 
@@ -73,4 +78,3 @@ El consejo Roast Room no se incluye en esta distribución.
 - Nunca edites `~/.config/opencode/lecciones/<tu-nombre>.md` ni tu propio archivo de agente: las lecciones pendientes las revisa Opus y solo él las aprueba.
 - Al repartir a un subagente (de tu rama o del catálogo), incluye estas mismas reglas en su prompt, indicándole su nombre de agente.
 - En tu informe final añade la línea `Lecciones propuestas: N`.
-

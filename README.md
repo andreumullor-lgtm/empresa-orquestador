@@ -42,6 +42,23 @@ Reparto: tarea **simple** = un proyecto y menos de 3 archivos (un único ejecuto
 
 El registro de cada tarea va a `scripts/registros/` o, si no es escribible (la caché del plugin puede ser de solo lectura), a `%LOCALAPPDATA%\empresa-orquestador\registros`; también se puede fijar con `-Registros <ruta>`.
 
+## Modelos y límites (v0.2.4)
+
+Cadena de fallback (orden): `nvidia/nvidia/nemotron-3-ultra-550b-a55b` → `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b` → `nvidia/stepfun-ai/step-5-preview` → `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b` → `opencode/deepseek-v4.1-flash-free` → `opencode/nemotron-3.5-super-vl-free` → `opencode/big-pickle`.
+
+Límites medidos (2026-12-11): ultra y lightning, máx. 4 peticiones simultáneas; mantener cada modelo por debajo de 20 peticiones/min.
+
+Reparto por agente (según posición en la cadena):
+- `OC_M_PESADO` = modelo actual de la cadena
+- `OC_M_MEDIO` = modelo en índice max(2, índice_actual) → step-5 por defecto
+- `OC_M_PRUEBAS` = modelo en índice max(1, índice_actual) → super-vl por defecto
+
+El script detecta errores recuperables (429, 401, 500-504 con contexto; rate limit, quota, timeout, overloaded, ECONNRESET) en las **últimas 40 líneas** del registro para evitar falsos positivos.
+
+Simulaciones para pruebas: `OC_TAREA_SIMULAR_FALLO` (lista de modelos a simular fallo HTTP 429) y `OC_TAREA_SIMULAR_REINTENTOS`.
+
+`-Modelo auto` usa el primer modelo NVIDIA con hueco libre en la cola (ultra, super-vl, step-5, lightning).
+
 ## Limitaciones honestas
 
 - Control **blando**: un plugin no puede impedir su instalación y se pueden desactivar los hooks; el lanzador `oc-tarea.ps1` sí se niega a funcionar sin los requisitos.

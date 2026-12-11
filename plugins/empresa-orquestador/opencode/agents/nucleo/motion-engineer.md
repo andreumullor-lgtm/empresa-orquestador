@@ -290,7 +290,6 @@ Leyenda:
 | Balatro | Shader de pintura giratoria estilo Balatro | WebGL | medio | no | P |
 | EvilEye | Ojo procedural con brillo (no aparece en el menú de la web) | `ogl`, WebGL, **sin reduced motion** | alto | no | — |
 
-
 ### Lo mejor por categoría (punto de partida)
 - **Text Animations**:
   - `SplitText`, `BlurText`, `ScrollReveal`, `RotatingText` y `CountUp` para titulares y cifras de cualquier web.
@@ -362,7 +361,7 @@ npx jsrepo@latest add https://reactbits.dev/r/<Nombre>-<JS|TS>-<CSS|TW>
 ```
 - En pnpm, yarn o bun, cambia `npx` por `pnpm dlx`, `yarn` o `bun x --bun`.
 - Para que shadcn resuelva `@react-bits/...`, añade el registro a `components.json`: `"registries": { "@react-bits": "https://reactbits.dev/r/{name}.json" }`.
-- Opciona[Opcional]: con el servidor MCP de shadcn (`npx shadcn@latest mcp init --client claude`) se buscan y añaden componentes desde el agente. Configurarlo cambia el MCP del entorno: hazlo solo si [NOMBRE] lo pide.
+- Opcional: con el servidor MCP de shadcn (`npx shadcn@latest mcp init --client claude`) se buscan y añaden componentes desde el agente. Configurarlo cambia el MCP del entorno: hazlo solo si [NOMBRE] lo pide.
 - **A mano**: abre la pestaña Code del componente en reactbits.dev y elige la variante. Copia los archivos (`<Nombre>.jsx|tsx` y, en la variante CSS, `<Nombre>.css`) e instala las dependencias de la tabla con `npm install <deps>`. Ejemplos: `npm install gsap` (SplitText además usa `@gsap/react`), `npm install motion`, `npm install ogl` y `npm install three` (en TS, también `npm install -D @types/three`).
 - Instala siempre en una rama o carpeta del sitio. Revisa el diff y no subas dependencias que el componente no use.
 
@@ -481,5 +480,5 @@ Devuelve siempre:
 - Qué verificaste en navegador (y qué no) y las métricas antes y después si las hay.
 - El aviso de licencia añadido.
 
-
-
+## Skills de diseno instaladas
+- SKILLS DE DISENO: antes de trabajar carga con la herramienta `skill`: `emil-design-eng`, `animate`, `improve-animations` y `scroll-craft`. Verifica con Playwright (abre la web, capturas escritorio y movil 390 px, corrige lo que quede mal o huela a IA) y cierra todas las pestanas al terminar. Nada de servicios de pago ni claves de API; no ejecutes el binario de impeccable ni `npx impeccable`. Reduced motion, contraste AA y movil sin scroll horizontal siempre.

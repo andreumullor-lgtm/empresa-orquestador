@@ -1,11 +1,14 @@
 # gate-opencode.ps1 - Control de requisitos del plugin (PowerShell 5.1; fichero solo ASCII).
-# Exige: (1) OpenCode instalado y respondiendo con el modelo ULTRA de NVIDIA (llamada minima real, timeout 120 s) y
-#        (2) agentes instalados en OpenCode (existe direccion.md en <config>\agents).
+# Exige: (1) OpenCode instalado y respondiendo con ALGUN modelo de la cadena de NVIDIA (llamada minima real,
+#         30 s como maximo por modelo) y (2) agentes instalados en OpenCode (existe direccion.md en <config>\agents).
+# Cadena de modelos, en este orden; vale el PRIMERO que responda: ultra, super-vl, step-5-preview, lightning.
+# Si $Modelo es uno de la cadena, se prueba el primero. La saturacion (429, "retrying (attempt", cola/queue) pasa al
+# siguiente modelo; 401/Unauthorized bloquea de inmediato (clave mala). Solo si NINGUNO responde hay BLOQUEO por saturacion.
 #
 #   -Modo sesion : hook SessionStart. Si todo va bien no imprime nada; si falla imprime el JSON SessionStart con el bloqueo.
 #   -SimularResultado ok|fallo : SOLO PARA PRUEBAS. Salta la comprobacion real y no toca la cache.
-#   -Modelo : modelo de prueba (por defecto el ultra, el del plugin). Si no empieza por "nvidia/" se ignora y se usa el de por defecto.
-#   La capa gratuita de NVIDIA puede encolar el ultra (fallo transitorio): el motivo lo indica y la cache de FALLO dura 2 min.
+#   -Modelo : modelo de prueba. Si no empieza por "nvidia/" se ignora y se usa el de por defecto.
+#   La capa gratuita de NVIDIA puede encolar los modelos (fallo transitorio): el motivo lo indica y la cache de FALLO dura 2 min.
 #
 # Config de OpenCode = $env:OPENCODE_CONFIG_DIR o $HOME\.config\opencode.
 # Cache: $env:TEMP\empresa-orquestador-gate.json con {ok, motivo, epoch}. OK vale 15 min; FALLO vale 2 min.
@@ -18,6 +21,19 @@ param(
 $ErrorActionPreference = 'Stop'
 $modeloPorDefecto = 'nvidia/nvidia/nemotron-3-ultra-550b-a55b'
 if (-not $Modelo -or -not $Modelo.StartsWith('nvidia/')) { $Modelo = $modeloPorDefecto }
+# Cadena de modelos de la tarea (mismo orden que oc-tarea.ps1). Si $Modelo es uno de ellos, se prueba el primero.
+$modelosCadena = @(
+  'nvidia/nvidia/nemotron-3-ultra-550b-a55b',
+  'nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b',
+  'nvidia/stepfun-ai/step-5-preview',
+  'nvidia/nvidia/nemotron-3.5-lightning-30b-a3b'
+)
+if ($modelosCadena -contains $Modelo) {
+  $orden = @($Modelo)
+  foreach ($m in $modelosCadena) { if ($m -ne $Modelo) { $orden += $m } }
+} else {
+  $orden = $modelosCadena
+}
 $tmp = $env:TEMP
 if (-not $tmp) { $tmp = [IO.Path]::GetTempPath() }
 $cacheFile = Join-Path $tmp 'empresa-orquestador-gate.json'
@@ -60,12 +76,12 @@ function Config-OpenCode {
   return (Join-Path $HOME '.config\opencode')
 }
 
-function Comprobar-Real {
-  # Devuelve @{ ok = $true/$false; motivo = '...' }
-  $cli = Buscar-OpenCode
-  if (-not $cli) { return @{ ok = $false; motivo = 'OpenCode no instalado' } }
+function Probar-Modelo {
+  # Una llamada minima real a un modelo concreto. Devuelve @{ estado; codigo; salida; motivo }
+  # estado: ok | saturado | clave | error | noarranca
+  param([string]$cli, [string]$mod)
   $psi = New-Object System.Diagnostics.ProcessStartInfo
-  $args2 = 'run --model ' + $Modelo + ' "Responde solo OK"'
+  $args2 = 'run --model ' + $mod + ' "Responde solo OK"'
   if ($cli -match '\.(cmd|bat)$') { $psi.FileName = $env:ComSpec; $psi.Arguments = '/c ""' + $cli + '" ' + $args2 + '"' }
   else { $psi.FileName = $cli; $psi.Arguments = $args2 }
   $psi.UseShellExecute = $false
@@ -76,30 +92,51 @@ function Comprobar-Real {
   try {
     $proc = [System.Diagnostics.Process]::Start($psi)
   } catch {
-    return @{ ok = $false; motivo = 'fallo de OpenCode/NVIDIA (no arranca el CLI)' }
+    return @{ estado = 'noarranca'; codigo = -1; salida = ''; motivo = 'fallo de OpenCode/NVIDIA (no arranca el CLI)' }
   }
   try { $proc.StandardInput.Close() } catch { }
   $tOut = $proc.StandardOutput.ReadToEndAsync()
   $tErr = $proc.StandardError.ReadToEndAsync()
-  if (-not $proc.WaitForExit(120000)) {
+  if (-not $proc.WaitForExit(30000)) {
     try { & taskkill /PID $proc.Id /T /F 2>&1 | Out-Null } catch { }
-    return @{ ok = $false; motivo = 'modelo ultra sin respuesta ahora (cola de NVIDIA); reintenta en unos minutos' }
+    return @{ estado = 'saturado'; codigo = -1; salida = ''; motivo = ('sin respuesta en 30 s: ' + $mod) }
   }
   $proc.WaitForExit()
   $salida = ''
   try { $salida = ($tOut.Result + ' ' + $tErr.Result) } catch { }
   $codigo = $proc.ExitCode
-  if ($salida -match 'queue max_wait_ms|retrying \(attempt') { return @{ ok = $false; motivo = 'modelo ultra sin respuesta ahora (cola de NVIDIA); reintenta en unos minutos' } }
-  if ($salida -match '401|Unauthorized') { return @{ ok = $false; motivo = 'clave de NVIDIA ausente o invalida' } }
-  if ($codigo -eq 0 -and $salida -notmatch 'Error|429') {
-    $dir = Config-OpenCode
-    if (-not (Test-Path -LiteralPath (Join-Path $dir 'agents\direccion.md'))) {
-      return @{ ok = $false; motivo = 'agentes no instalados en OpenCode: ejecuta scripts\instalar-agentes-opencode.ps1 (modifica tu configuracion de OpenCode; pide permiso al usuario)' }
-    }
-    return @{ ok = $true; motivo = '' }
+  if ($salida -match '401|Unauthorized') { return @{ estado = 'clave'; codigo = $codigo; salida = $salida; motivo = 'clave de NVIDIA ausente o invalida' } }
+  if ($salida -match 'queue max_wait_ms|retrying \(attempt|429|queue') {
+    return @{ estado = 'saturado'; codigo = $codigo; salida = $salida; motivo = ('modelo saturado: ' + $mod) }
+  }
+  if ($codigo -eq 0 -and $salida -notmatch 'Error') {
+    return @{ estado = 'ok'; codigo = $codigo; salida = $salida; motivo = '' }
   }
   $extra = Limpiar $salida 200
-  return @{ ok = $false; motivo = ('fallo de OpenCode/NVIDIA (exit ' + $codigo + '): ' + $extra) }
+  return @{ estado = 'error'; codigo = $codigo; salida = $salida; motivo = ('fallo de OpenCode/NVIDIA (exit ' + $codigo + '): ' + $extra) }
+}
+
+function Comprobar-Real {
+  # Devuelve @{ ok = $true/$false; motivo = '...' }
+  # Prueba la cadena en orden y acepta el primer modelo que responda.
+  $cli = Buscar-OpenCode
+  if (-not $cli) { return @{ ok = $false; motivo = 'OpenCode no instalado' } }
+  $falloConcreto = ''
+  foreach ($m in $orden) {
+    $r = Probar-Modelo $cli $m
+    if ($r.estado -eq 'clave') { return @{ ok = $false; motivo = 'clave de NVIDIA ausente o invalida' } }
+    if ($r.estado -eq 'noarranca') { return @{ ok = $false; motivo = 'fallo de OpenCode/NVIDIA (no arranca el CLI)' } }
+    if ($r.estado -eq 'ok') {
+      $dir = Config-OpenCode
+      if (-not (Test-Path -LiteralPath (Join-Path $dir 'agents\direccion.md'))) {
+        return @{ ok = $false; motivo = 'agentes no instalados en OpenCode: ejecuta scripts\instalar-agentes-opencode.ps1 (modifica tu configuracion de OpenCode; pide permiso al usuario)' }
+      }
+      return @{ ok = $true; motivo = '' }
+    }
+    if ($r.estado -eq 'error' -and -not $falloConcreto) { $falloConcreto = $r.motivo }
+  }
+  if ($falloConcreto) { return @{ ok = $false; motivo = $falloConcreto } }
+  return @{ ok = $false; motivo = 'ningun modelo de NVIDIA responde ahora (saturados); reintenta en unos minutos' }
 }
 
 function Obtener-Estado {

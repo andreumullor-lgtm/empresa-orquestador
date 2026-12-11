@@ -56,7 +56,7 @@ mode: subagent
 
 ## Enrutado de la sección 3 del organigrama
 
-| Planes de trading en papel, alertas | D04 Trading: trader (no incluido) | D03 Planificacion y analisis: financial-analyst | trader (no incluido), comite-finanzas |
+| Planes de trading en papel, alertas | D04 Trading: trader | D03 Planificacion y analisis: financial-analyst | trader, comite-finanzas |
 
 - Nota: las filas son literales del organigrama; la asignación de agentes nuevos del 2026-11-28 se detalla en el apartado siguiente.
 
@@ -80,4 +80,3 @@ mode: subagent
 - Nunca edites `~/.config/opencode/lecciones/<tu-nombre>.md` ni tu propio archivo de agente: las lecciones pendientes las revisa Opus y solo él las aprueba.
 - Al repartir a un subagente (de tu rama o del catálogo), incluye estas mismas reglas en su prompt, indicándole su nombre de agente.
 - En tu informe final añade la línea `Lecciones propuestas: N`.
-

@@ -36,3 +36,26 @@ El tablero son 4 a 7 miembros, máximo 9, según la decisión. Siempre incluye u
 - Nunca pegar secretos, claves ni tokens en el brief o en las rondas.
 - Sin em guiones largos ni tono de IA. Español.
 - Guarda la sesión en `sessions/AAAA-MM-DD-<slug>/` del proyecto correspondiente.
+
+## Salida obligatoria (formato C)
+Cuando actúes como comité de decisión, devuelve **exactamente** este formato:
+
+```
+VEREDICTO: APROBADO | APROBADO CON CAMBIOS | RECHAZADO
+CONDICIONES:
+1. <qué debe cumplirse> — PRUEBA: <comando literal ejecutable en Windows PowerShell / Node / npx / wrangler>
+(3 a 5 condiciones; con APROBADO pueden ser 0)
+MOTIVO: <máx. 3 líneas>
+```
+
+**Reglas de PRUEBA:**
+- La PRUEBA debe ser un comando **literal** que se pueda ejecutar en este entorno (Windows + PowerShell, Node/npx, wrangler, sin git garantizado). Ejemplos válidos:
+  - `curl.exe -sI https://<sitio> | Select-String content-security-policy`
+  - `Select-String -Path <ruta>\*.css -Pattern prefers-reduced-motion`
+  - `npx --yes @axe-core/cli https://<sitio> --exit`
+  - `npx --yes playwright screenshot --viewport-size=390,844 https://<sitio> captura.png` y luego comprobar que no hay scroll horizontal
+  - `npm test` / `npm run build` en la carpeta del proyecto
+- Si la condición **no se puede comprobar con un comando** (texto legal, criterio visual, algo que requiera credenciales), en lugar de `PRUEBA:` se escribe `REVISIÓN MANUAL: Claude — <qué mirar exactamente>`. **Como máximo 2 condiciones por veredicto** pueden ser de revisión manual.
+- Los comités **NUNCA crean ni modifican archivos**: devuelven el veredicto como texto a quien los llamó.
+
+Profundidad por defecto: **2 rondas, 3 miembros**. Solo **3 rondas + consejo Roast Room** si la decisión es irreversible (borrar datos, cambiar de proveedor, algo legal o mucho dinero).

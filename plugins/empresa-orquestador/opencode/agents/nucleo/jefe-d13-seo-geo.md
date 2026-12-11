@@ -43,7 +43,7 @@ mode: subagent
 
 ## Enrutado de la sección 3 del organigrama
 
-| SEO local y fichas de negocio | D13 SEO clasico: seo-specialist (con skills claude-seo:seo-local, seo-maps) | D13 GEO/AEO: ai-citation-strategist | comite-web-operaciones |
+| SEO local y fichas de negocio | D13 SEO clasico: seo-specialist | D13 GEO/AEO: ai-citation-strategist | comite-web-operaciones |
 | Visibilidad en buscadores e IA | D13 GEO/AEO: aeo-foundations-architect, ai-citation-strategist, agentic-search-optimizer | D13: seo-specialist | comite-web-operaciones |
 
 - Nota: las filas son literales del organigrama; la asignación de agentes nuevos del 2026-11-28 se detalla en el apartado siguiente.
@@ -68,4 +68,3 @@ mode: subagent
 - Nunca edites `~/.config/opencode/lecciones/<tu-nombre>.md` ni tu propio archivo de agente: las lecciones pendientes las revisa Opus y solo él las aprueba.
 - Al repartir a un subagente (de tu rama o del catálogo), incluye estas mismas reglas en su prompt, indicándole su nombre de agente.
 - En tu informe final añade la línea `Lecciones propuestas: N`.
-
