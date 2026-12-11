@@ -67,6 +67,7 @@ Dirección y los jefes D01, D05 y D15 usan el modelo de la tarea; D08 y sus rama
 
 ## Cambios
 
+- **0.2.6**: la prueba de aceptación vuelve a pasar (agentes siempre en LF; recuento real de 321 agentes).
 - **0.2.5**: monitor de tareas en directo (`scripts/ver-tareas.ps1`), una pestaña por tarea.
 - **0.2.4**: cadena de fallback de modelos; corte de reintentos 429 (`-MaxReintentos429`); reparto de modelos por agente; salida en directo en el registro; el control de arranque ya no bloquea si ultra está saturado; puertas de comité y lecciones en Dirección, jefes y comités.
 - **0.2.3**: automejora (Dirección y jefes leen lecciones aprobadas y proponen nuevas).

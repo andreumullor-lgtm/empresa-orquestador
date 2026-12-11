@@ -1,7 +1,7 @@
 {
   "name": "empresa-orquestador",
   "displayName": "Empresa orquestador (Claude + OpenCode)",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "description": "Claude redacta el prompt y el script de aceptacion, OpenCode con NVIDIA ejecuta repartiendo el trabajo por departamentos (agente direccion), y Claude verifica fuera de OpenCode. Requiere OpenCode instalado y la API de NVIDIA funcionando; sin ello el plugin no funciona.",
   "author": {
     "name": "andreumullor-lgtm"
